@@ -83,6 +83,27 @@
     pos_hint: {'center_x': 0.5, 'top': 0.9}
     auto_dismiss: False
 
+    #hide kivys default window fill
+    background_color: 0, 0, 0, 0
+    background: ''
+
+    canvas.before:
+        # --- CUSTOM ROUNDED BACKGROUND for popup window---
+        Color:
+            # Match your background theme color (adjust hex code as needed)
+            rgba: utils.get_color_from_hex(app.popup_bg)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(20)]  # Adjust corner roundness here (e.g., 20dp)
+
+         # Adds thin green border around window
+        Color:
+            rgba: utils.get_color_from_hex(app.text_color1)
+        Line:
+            width: dp(1.0)
+            rounded_rectangle: (self.x, self.y, self.width, self.height, dp(15))
+
     BoxLayout:
         orientation: 'vertical'
         padding: [dp(15), dp(15), dp(15), dp(15)]
@@ -105,16 +126,18 @@
 
             GoldButton:
                 text: 'Yes'
+                text_color: app.text_color2
                 size_hint: (1, None)
                 height: dp(40)
-                font_size: '16sp'
+                font_size: '20sp'
                 pos_hint: {'center_y': 0.5}
                 on_release: root.quit_game()
 
             GoldButton:
                 text: 'No'
+                text_color: app.text_color2
                 size_hint: (1, None)
                 height: dp(40)
-                font_size: '16sp'
+                font_size: '20sp'
                 pos_hint: {'center_y': 0.5}
                 on_release: root.close()

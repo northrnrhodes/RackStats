@@ -37,7 +37,7 @@
             opacity: 0.6 if self.state == 'down' else 1.0
 
             # Text styling
-            color: utils.get_color_from_hex(app.main_color)
+            color: utils.get_color_from_hex(app.text_color2)
             bold: True
             font_size: '22sp'
             font_name: "fonts/Avenir Next.ttc"
@@ -56,9 +56,9 @@
                     pos: self.pos
                     radius: [dp(15)] # The curve of the corners
 
-                # Optional: Adds the thin light border seen in your mockup
+                # Adds the green border
                 Color:
-                    rgba: 1, 1, 1, 0.6
+                    rgba: utils.get_color_from_hex(app.text_color1)
                 Line:
                     width: dp(1.0)
                     rounded_rectangle: (self.x, self.y, self.width, self.height, dp(15))

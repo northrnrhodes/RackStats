@@ -56,9 +56,9 @@
                     pos: self.pos
                     radius: [dp(15)] # The curve of the corners
 
-                # Optional: Adds the thin light border seen in your mockup
+                # Adds the thin green border
                 Color:
-                    rgba: 1, 1, 1, 0.6
+                    rgba: utils.get_color_from_hex(app.text_color1)
                 Line:
                     width: dp(1.0)
                     rounded_rectangle: (self.x, self.y, self.width, self.height, dp(15))

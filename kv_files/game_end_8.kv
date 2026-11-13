@@ -17,6 +17,27 @@
     pos_hint: {'center_x': 0.5, 'top': 0.95}
     auto_dismiss: False
 
+    #hide kivys default window fill
+    background_color: 0, 0, 0, 0
+    background: ''
+
+    canvas.before:
+        # --- CUSTOM ROUNDED BACKGROUND for popup window---
+        Color:
+            # Match your background theme color (adjust hex code as needed)
+            rgba: utils.get_color_from_hex(app.popup_bg)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(20)]  # Adjust corner roundness here (e.g., 20dp)
+
+         # Adds thin green border around window
+        Color:
+            rgba: utils.get_color_from_hex(app.text_color1)
+        Line:
+            width: dp(1.0)
+            rounded_rectangle: (self.x, self.y, self.width, self.height, dp(15))
+
     BoxLayout:
         orientation: 'vertical'
         padding: dp(15)
@@ -30,20 +51,22 @@
 
             Label:
                 text: "What happened?"
-                font_size: '18sp'
+                color: utils.get_color_from_hex(app.text_color1)
+                font_size: '24sp'
                 bold: True
                 halign: 'center'
                 valign: 'middle'
 
             Button:
                 text: "X"
+                color: utils.get_color_from_hex(app.text_color1)
                 size_hint: (None, None)
                 height: self.parent.height * 0.5
                 width: self.height
                 font_size: '14sp'
                 pos_hint: {'center_y': 0.5}
                 background_normal: ''
-                background_color: (0.8, 0.2, 0.2, 1)
+                background_color: utils.get_color_from_hex(app.text_color2)
                 on_release: root.dismiss()
 
         # --- Custom Separator Line below the header ---
@@ -311,6 +334,27 @@
     pos_hint: {'center_x': 0.5, 'top': 0.95}
     auto_dismiss: False
 
+    #hide kivys default window fill
+    background_color: 0, 0, 0, 0
+    background: ''
+
+    canvas.before:
+        # --- CUSTOM ROUNDED BACKGROUND for popup window---
+        Color:
+            # Match your background theme color (adjust hex code as needed)
+            rgba: utils.get_color_from_hex(app.popup_bg)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(20)]  # Adjust corner roundness here (e.g., 20dp)
+
+         # Adds thin green border around window
+        Color:
+            rgba: utils.get_color_from_hex(app.text_color1)
+        Line:
+            width: dp(1.0)
+            rounded_rectangle: (self.x, self.y, self.width, self.height, dp(15))
+
     BoxLayout:
         orientation: 'vertical'
         padding: dp(15)
@@ -324,20 +368,22 @@
 
             Label:
                 text: "What happened?"
-                font_size: '18sp'
+                font_size: '24sp'
                 bold: True
+                color: utils.get_color_from_hex(app.text_color1)
                 halign: 'center'
                 valign: 'middle'
 
             Button:
                 text: "X"
+                color: utils.get_color_from_hex(app.text_color1)
                 size_hint: (None, None)
                 height: self.parent.height * 0.5
                 width: self.height
-                font_size: '14sp'
+                font_size: '15sp'
                 pos_hint: {'center_y': 0.5}
                 background_normal: ''
-                background_color: (0.8, 0.2, 0.2, 1)
+                background_color: utils.get_color_from_hex(app.text_color2)
                 on_release: root.dismiss()
 
         # --- Custom Separator Line below the header ---
@@ -361,7 +407,7 @@
                 id: error_label
                 text: ""
                 color: 1, 0, 0, 1 # Red text
-                font_size: '14sp'
+                font_size: '15sp'
                 size_hint_y: 0.05
 
 
