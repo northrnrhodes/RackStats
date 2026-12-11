@@ -57,7 +57,6 @@ class BreakGameEnd(Popup):
 
         else:
             app.p1_wins +=1
-            app.current_player = app.player2
             self.game_winner = app.player1
 
         app.record_turn_time()
@@ -167,7 +166,7 @@ class BreakGameEnd(Popup):
             print(f'Now starting game {app.match_count}')
             # User wants to play another rack, so keep match_in_progress = True and set game_active = True for the next rack
             app.game_active = True
-        else:
+        elif self.ids.no.state == 'down':
             print('Game Over!')
             print(f'Player 1 made {app.player1.balls_made} total balls')
             print(f'Player 2 made {app.player2.balls_made} total balls')

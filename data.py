@@ -30,41 +30,22 @@ class Player(EventDispatcher):
 class SaveData():
     @staticmethod
     def get_path(user_data_dir):
-        '''retrieves directory for match history data. creates directory if it doesn't exist'''
-
-        if 'Documents' in user_data_dir:
-            documents_dir = user_data_dir.split('Documents')[0] + 'Documents'
-        elif 'Library' in user_data_dir:
-            # Splits path to jump from 'Library/...' to the root, then into 'Documents'
-            documents_dir = os.path.join(user_data_dir.split('Library')[0], 'Documents')
-        else:
-            documents_dir = user_data_dir
-
-        return os.path.join(documents_dir, 'match_history.json')
+        '''retrieves path for match history data inside user_data_dir'''
+        # CHANGED: Removed if/elif/else Documents/Library splitting and joined directly to user_data_dir
+        return os.path.join(user_data_dir, 'match_history.json')
 
     @staticmethod
     def get_player_path(user_data_dir):
-        '''retrieves directory for available users list. creates directory if it doesn't exist'''
-
-        if 'Documents' in user_data_dir:
-            documents_dir = user_data_dir.split('Documents')[0] + 'Documents'
-        elif 'Library' in user_data_dir:
-            documents_dir = os.path.join(user_data_dir.split('Library')[0], 'Documents')
-
-        else:
-            documents_dir = user_data_dir
-
-        return os.path.join(documents_dir, 'player_list.json')
-
-
-
+        '''retrieves path for available users list inside user_data_dir'''
+        # CHANGED: Removed if/elif/else Documents/Library splitting and joined directly to user_data_dir
+        return os.path.join(user_data_dir, 'player_list.json')
 
     @classmethod
     def save(cls, data, user_data_dir):
         '''saves match history data to directory'''
         try:
             path = cls.get_path(user_data_dir)
-            # Safely ensure the directory exists ---
+            # CHANGED: Ensures the directory returned by get_path(user_data_dir) exists before writing
             os.makedirs(os.path.dirname(path), exist_ok=True)
 
             with open(path, 'w') as f:
@@ -78,6 +59,7 @@ class SaveData():
     @classmethod
     def load(cls, user_data_dir):
         '''loads all game data into memory'''
+        # CHANGED: Loads match_history.json from the new get_path(user_data_dir) path
         path = cls.get_path(user_data_dir)
         if os.path.exists(path):
             try:
@@ -90,16 +72,16 @@ class SaveData():
 
         return {}
 
-
     @classmethod
     def save_players(cls, players, user_data_dir):
         '''saves player data to directory'''
         try:
             path = cls.get_player_path(user_data_dir)
+            # CHANGED: Ensures the directory returned by get_player_path(user_data_dir) exists before writing
             os.makedirs(os.path.dirname(path), exist_ok=True)
 
             player_data = [
-                {'name' : p.name, 'user_id': p.user_id}
+                {'name': p.name, 'user_id': p.user_id}
                 for p in players if hasattr(p, 'name')
             ]
 
@@ -170,14 +152,12 @@ class SaveData():
         cls.save(history_data, user_data_dir)
         print(f"Disk sync successful! Saved {len(match_container['active_rack']['turns'])} turns to disk.")
 
-
-
     @classmethod
     def get_unfinished_match(cls, user_data_dir):
         '''
-                Scans your permanent match history file (grouped by date -> match_id dict)
-                for any match entry where match_ended is False, allowing you to resume an unsubmitted match.
-                '''
+        Scans your permanent match history file (grouped by date -> match_id dict)
+        for any match entry where match_ended is False, allowing you to resume an unsubmitted match.
+        '''
         history_data = cls.load(user_data_dir)
 
         # history_data is a dictionary where keys are dates and values are dictionaries of matches
@@ -193,6 +173,7 @@ class SaveData():
 
     @classmethod
     def load_players(cls, user_data_dir, player_class):
+        # CHANGED: Loads player_list.json from the new get_player_path(user_data_dir) path
         path = cls.get_player_path(user_data_dir)
         if os.path.exists(path):
             try:
@@ -211,5 +192,3 @@ class SaveData():
                 return []
 
         return []
-
-

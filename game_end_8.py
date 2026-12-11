@@ -32,10 +32,10 @@ class GameEndPopup(Popup):
         if state == 'down':
             if group_type == 'opp_balls':
                 self.selected_opp_ball = button.ball_value
-                print(f'Oppenent had {self.selected_opp_ball} balls left!')
+                print(f'Opponent made {self.selected_opp_ball} balls !')
             elif group_type == 'player_balls':
                 self.selected_player_ball = button.ball_value
-                print(f'Current player had {self.selected_player_ball} balls left!')
+                print(f'Current player made {self.selected_player_ball} balls!')
 
     def made_8ball(self):
         app = App.get_running_app()
@@ -129,6 +129,10 @@ class GameEndPopup(Popup):
             return
 
         app = App.get_running_app()
+
+        ending_shooter = app.current_player
+        ending_opponent = self.player2 if ending_shooter == self.player1 else self.player1
+
         if self.ids.made_8ball.state == 'down':
             self.made_8ball()
         elif self.ids.early_8.state == 'down':
@@ -140,16 +144,13 @@ class GameEndPopup(Popup):
         elif self.ids.scratched.state == 'down':
             self.scratched_on_8ball()
 
-
         # --- PLAYER OBJECT UPDATE LOGIC to record balls remaining history---
-        current_shooter = app.current_player
-        opponent_player = self.player2 if current_shooter == self.player1 else self.player1
-
+        # Apply ball updates to ending_shooter and ending_opponent
         if p1_balls_made is not None:
-            current_shooter.update_balls_made(p1_balls_made)
+            ending_shooter.update_balls_made(p1_balls_made)
 
         if p2_balls_made is not None:
-            opponent_player.update_balls_made(p2_balls_made)
+            ending_opponent.update_balls_made(p2_balls_made)
 
 
         # 1. Create a structured entry for this match

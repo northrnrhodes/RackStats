@@ -109,9 +109,9 @@ class GameEndSummary(Popup):
             safeties = app.p1_safe
         else:
             safeties = app.p2_safe
-        misses = max(0, player.misses - safeties)
+        misses = max(0, (player.misses + player.fouls) - safeties)
         print(misses)
-        print(player.turns)
+        print(f'{player.name} misses {player.misses} times.')
         attempts = misses + player.balls_made
         shooting_percentage = (player.balls_made/ attempts * 100) if attempts > 0 else 0
         return f'{shooting_percentage:.1f}'
@@ -122,6 +122,6 @@ class GameEndSummary(Popup):
 
     def quit_game(self):
         app = App.get_running_app()
-        app.reset_game_state()
         self.close()
         app.change_screen('home_screen', 'right')
+        app.reset_game_state()

@@ -3,6 +3,7 @@ from datetime import datetime
 from kivy.uix.popup import Popup
 from kivy.properties import DictProperty, ObjectProperty, NumericProperty, BooleanProperty, ListProperty, StringProperty
 
+from data import SaveData, Player
 
 
 #popup logic for resume match modal
@@ -16,161 +17,151 @@ class ResumeMatch(Popup):
     def resume_match(self):
         '''Unpacks all app variables, restores state, and navigates to the match screen'''
         app = App.get_running_app()
+        match_data = self.unfinished_match or {}
 
         # 1. Unpack basic match metadata
-        app.match_id = self.unfinished_match.get("match_id", "")
-        app.game_type = self.unfinished_match.get("game_type", "")
+        app.match_id = match_data.get("match_id", "")
+        app.game_type = match_data.get("game_type", "")
         app.match_in_progress = True
-        app.match_started = True
         app.game_active = True  # Rack was active when interrupted
 
-        # 2. Restore match clock (match_seconds)
-        app.match_seconds = self.unfinished_match.get("match_seconds", 0)
-        mm, ss = divmod(app.match_seconds, 60)
-        app.match_time = f"{mm:02}:{ss:02}"
-
-        # 3. Restore the latest active rack & turns
-        games_list = self.unfinished_match.get("games", [])
+        # Restore the latest active rack & turns
+        games_list = match_data.get("games", [])
+        active_rack = match_data.get("active_rack") or {}
+        app.turn_data = list(active_rack.get("turns") or [])
 
 
+        # Restore player objects and names (supports Rack 1 when games_list is empty)
+        latest_game = games_list[-1] if games_list else {}
+        # Fall back to top-level match_data["player1"] / ["player2"] when games_list is empty
+        p1_data = latest_game.get("player1") or match_data.get("player1") or {}
+        p2_data = latest_game.get("player2") or match_data.get("player2") or {}
 
-        # --- Read wins and safes using descriptive keys into p1/p2 app variables ---
-        # Use whichever is higher: the header saved count or the dynamic count
-        app.p1_wins = self.unfinished_match.get("player1_wins", 0)
-        app.p2_wins = self.unfinished_match.get("player2_wins", 0)
-        app.p1_safe = self.unfinished_match.get("player1_safes", 0)
-        app.p2_safe = self.unfinished_match.get("player2_safes", 0)
+        # Ensure Player instances exist if app.player1 / app.player2 are None
+        if getattr(app, "player1", None) is None:
+            app.player1 = Player()
+        if getattr(app, "player2", None) is None:
+            app.player2 = Player()
 
-        # If you stored an active_rack or need to pull from the last state:
-        if "active_rack" in self.unfinished_match:
-            active_rack = self.unfinished_match["active_rack"]
-            app.turn_data = list(active_rack.get("turns", []))
-        else:
-            # Fallback if recovering from standard structure
-            app.turn_data = []
+        app.player1.name = p1_data.get("name") or getattr(app.player1, "name", "") or "Player 1"
+        app.player1.user_id = p1_data.get("user_id", getattr(app.player1, "user_id", ""))
+        if hasattr(app.player1, "balls_made"):
+            app.player1.balls_made = p1_data.get("balls_made", 0)
 
-        total_seconds = 0
+        app.player2.name = p2_data.get("name") or getattr(app.player2, "name", "") or "Player 2"
+        app.player2.user_id = p2_data.get("user_id", getattr(app.player2, "user_id", ""))
+        if hasattr(app.player2, "balls_made"):
+            app.player2.balls_made = p2_data.get("balls_made", 0)
 
-        # --- Add up time spent on turns in the current unfinished rack ---
-        active_rack_seconds = sum(turn.get("turn_time", 0) for turn in app.turn_data)
-        total_seconds += active_rack_seconds
-
-
-        for game in games_list:
-            rack_time_str = game.get("rack_time", "00:00")
-            parts = rack_time_str.split(":")
-            if len(parts) == 2:
-                total_seconds += int(parts[0]) * 60 + int(parts[1])
-
-        if "match_seconds" in self.unfinished_match:
-            total_seconds = max(total_seconds, self.unfinished_match.get("match_seconds", 0))
-
-        app.match_seconds = total_seconds
-        mm, ss = divmod(app.match_seconds, 60)
-        app.match_time = f"{mm:02}:{ss:02}"
-
-        if games_list:
-            latest_game = games_list[-1]
-            p1_data = latest_game.get("player1", {})
-            p2_data = latest_game.get("player2", {})
-
-            app.player1.name = p1_data.get('name', 'Player 1')
-            app.player1.user_id = p1_data.get('user_id', '')
-            app.player1.balls_made = p1_data.get('balls_made', 0)
-
-            app.player2.name = p2_data.get('name', 'Player 2')
-            app.player2.user_id = p2_data.get('user_id', '')
-            app.player2.balls_made = p2_data.get('balls_made', 0)
-
-            app.match_count = len(games_list) + 1
-
-            # --- Determine who shoots next based on the last rack winner ---
-            # (In standard 8-ball, the loser of the previous rack breaks/shoots first in the next rack)
-            winner_name = latest_game.get("match_winner", "")
-            if winner_name == app.player1.name:
-                app.current_player = app.player2
-            else:
-                app.current_player = app.player1
-            # ------------------------------------------------------------------------
-        else:
-            app.match_count = 1
-            app.current_player = app.player1  # Default to player 1 for fresh matches
-
-
-
-        # --- RESTORE CURRENT TURN TIMER and match timers(Seconds passed on current turn) ---
-        if app.turn_data:
-            last_turn = app.turn_data[-1]
-            app.seconds_passed = last_turn.get("turn_time", 0)
-            mm, ss = divmod(app.seconds_passed, 60)
-            app.timer_text = f"{mm:02}:{ss:02}"
-        else:
-            app.seconds_passed = 0
-            app.timer_text = "00:00"
-
-        # --- Accurately determine current player based on the last recorded turn ---
-        if app.turn_data:
-            last_turn_player_name = app.turn_data[-1].get("player", "")
-            if last_turn_player_name == app.player1.name:
-                app.current_player = app.player2
-            else:
-                app.current_player = app.player1
-        else:
-            # If no turns taken in this rack yet, fallback to rack rules (loser breaks/shoots first)
-            if games_list:
-                winner_name = games_list[-1].get("match_winner", "")
-                app.current_player = app.player2 if winner_name == app.player1.name else app.player1
-            else:
-                app.current_player = app.player1
+        # Restore match/rack counters and wins/safeties
+        app.match_count = len(games_list) + 1
+        app.p1_wins = match_data.get("player1_wins", 0)
+        app.p2_wins = match_data.get("player2_wins", 0)
+        app.p1_safe = match_data.get("player1_safes", 0)
+        app.p2_safe = match_data.get("player2_safes", 0)
+        app.p1_fouls = match_data.get("player1_fouls", 0)
+        app.p2_fouls = match_data.get("player2_fouls", 0)
 
         completed_innings = sum(game.get("total_innings", 0) for game in games_list)
         active_rack_innings = len(app.turn_data) // 2
-
         app.innings = completed_innings + active_rack_innings
         app.turns = app.innings * 2
         app.rack_turn_count = len(app.turn_data)
 
+        # Determine who shoots next based on latest turn or previous rack winner
+        # Consolidated duplicate current_player blocks into a single resolution path
+        if app.turn_data:
+            last_turn_player_name = app.turn_data[-1].get("player", "")
+            if last_turn_player_name == app.player1.name:
+                app.current_player = app.player2
+            elif last_turn_player_name == app.player2.name:
+                app.current_player = app.player1
+            else:
+                app.current_player = app.player1
+        elif games_list:
+            winner_name = latest_game.get("match_winner", "")
+            app.current_player = app.player2 if winner_name == app.player1.name else app.player1
+        else:
+            app.current_player = app.player1
+
+        # Restore current turn timer
+        if app.turn_data:
+            app.seconds_passed = app.turn_data[-1].get("turn_time", 0)
+        else:
+            app.seconds_passed = 0
+        t_mm, t_ss = divmod(app.seconds_passed, 60)
+        app.timer_text = f"{t_mm:02}:{t_ss:02}"
+
+        # Calculate total match time once without double-overwriting
+        # Removed early duplicate match_seconds assignment and computed total match time once
+        active_rack_seconds = sum(turn.get("turn_time", 0) for turn in app.turn_data)
+        completed_racks_seconds = 0
+        for game in games_list:
+            rack_time_str = game.get("rack_time", "00:00")
+            parts = str(rack_time_str).split(":")
+            if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                completed_racks_seconds += int(parts[0]) * 60 + int(parts[1])
+
+        saved_match_seconds = match_data.get("match_seconds", 0)
+        app.match_seconds = max(saved_match_seconds, completed_racks_seconds + active_rack_seconds)
+        m_mm, m_ss = divmod(app.match_seconds, 60)
+        app.match_time = f"{m_mm:02}:{m_ss:02}"
+
         print(f"Resumed match {app.match_id} | Current Shooter: {app.current_player.name} | Time: {app.match_time}")
 
-        # 4. Navigate to match screen and boot up timer, dismiss popup
+        # 8. Navigate to match screen, start clock, and close popup
         app.change_screen('match_screen8')
         app.start_timer()
         self.dismiss()
+
+
+
 
     def discard_match(self):
         '''Deletes/discards partial match data and goes to a fresh setup screen'''
         app = App.get_running_app()
 
-        # Mark match as no longer in progress on disk
-        current_date = datetime.now().strftime("%m-%d-%Y")
         # ---Grab match_id directly from self.unfinished_match instead of app.match_id ---
         target_match_id = self.unfinished_match.get("match_id", "")
-        print(f"Attempting to discard match ID: {target_match_id} for date: {current_date}")
+        # grab date of match_id found in unfinished match
+        target_date = self.unfinished_match.get("match_date") or datetime.now().strftime("%m-%d-%Y")
+        print(f"Attempting to discard match ID: {target_match_id} for date: {target_date}")
 
-        # Check if the match exists in memory and completely delete it
-        if current_date in app.game_data and target_match_id in app.game_data[current_date]:
-            del app.game_data[current_date][target_match_id]
+        # CHANGED: Load directly from disk via SaveData.load() instead of relying on potentially stale app.game_data
+        history_data = SaveData.load(app.user_data_dir)
+        deleted = False
 
-            # Optional cleanup: if no matches are left for today, remove the date key too
-            if not app.game_data[current_date]:
-                del app.game_data[current_date]
+        if isinstance(history_data, dict):
+            # CHANGED: Check target_date first using the loaded history_data dictionary
+            if target_date in history_data and isinstance(history_data[target_date], dict):
+                if target_match_id in history_data[target_date]:
+                    del history_data[target_date][target_match_id]
+                    if not history_data[target_date]:
+                        del history_data[target_date]
+                    deleted = True
 
-            # Force Kivy property notification
-            app.game_data = app.game_data
+            # CHANGED: Added fallback scan across all date keys in case match_date is missing or differs
+            if not deleted:
+                for date_str, matches_dict in list(history_data.items()):
+                    if isinstance(matches_dict, dict) and target_match_id in matches_dict:
+                        del matches_dict[target_match_id]
+                        if not matches_dict:
+                            del history_data[date_str]
+                        deleted = True
+                        break
 
-            # Save the updated data dictionary to disk so the deletion is permanent
-            try:
-                app.save_data.save(app.game_data, app.user_data_dir)
-                print(f"Match {target_match_id} completely deleted from match history.")
-            except Exception as e:
-                print(f"Failed to save after deleting match: {e}")
+        if deleted:
+            # CHANGED: Call SaveData.save() directly and sync the updated dictionary back to app.game_data
+            SaveData.save(history_data, app.user_data_dir)
+            app.game_data = history_data
+            print(f"Match {target_match_id} completely deleted from match history.")
         else:
-            print(f"Warning: Match {target_match_id} under date {current_date} was not found in app.game_data!")
+            print(f"Warning: Match {target_match_id} was not found in match history.")
 
         self.dismiss()
 
-        # Go to clean setup screen and reset app state flags
+        # Reset app state flags and return to setup screen
         app.match_in_progress = False
-        app.match_started = False
+        # CHANGED: Removed redundant app.match_started = False flag
         app.game_active = False
         app.change_screen('setup_screen')
