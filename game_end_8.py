@@ -42,11 +42,9 @@ class GameEndPopup(Popup):
         self.game_end_event = f"{app.current_player.name} made 8ball"
         self.game_winner = app.current_player
         if self.player1 == app.current_player:
-            self.player1.add_win()
             self.player1.balls_made += 1
             app.p1_wins +=1
         else:
-            self.player2.add_win()
             self.player2.balls_made += 1
             app.p2_wins +=1
 
@@ -57,12 +55,12 @@ class GameEndPopup(Popup):
         app = App.get_running_app()
         self.game_end_event = f"{app.current_player.name} made 8ball early!"
         if self.player1 == app.current_player:
-            self.player2.add_win()
             app.p2_wins += 1
+            self.player1.fouls += 1
             self.game_winner = app.player2
         else:
             self.game_winner = app.player1
-            self.player1.add_win()
+            self.player2.fouls += 1
             app.p1_wins += 1
 
         app.record_turn_time()
@@ -78,12 +76,12 @@ class GameEndPopup(Popup):
         app = App.get_running_app()
         self.game_end_event = f"{app.current_player.name} made 8ball wrong pocket"
         if self.player1 == app.current_player:
-            self.player2.add_win()
             app.p2_wins +=1
+            self.player1.misses += 1
             self.game_winner = app.player2
         else:
             self.game_winner = app.player1
-            self.player1.add_win()
+            self.player2.misses += 1
             app.p1_wins +=1
 
         app.record_turn_time()
@@ -97,13 +95,13 @@ class GameEndPopup(Popup):
         app = App.get_running_app()
         self.game_end_event = f"{app.current_player.name} scratched on 8ball"
         if self.player1 == app.current_player:
-            self.player2.add_win()
             app.p2_wins +=1
+            app.player1.fouls += 1
             self.game_winner = app.player2
 
         else:
-            self.player1.add_win()
             app.p1_wins +=1
+            app.player2.fouls += 1
             app.current_player = app.player2
             self.game_winner = app.player1
 
@@ -114,9 +112,9 @@ class GameEndPopup(Popup):
         app.current_player = self.player2 if app.current_player == self.player1 else self.player1
 
     def get_game_results(self):
-        p2_balls_rem = self.selected_opp_ball
-        # Capture player balls remaining if early 8 is toggled down, otherwise default to 0 (cleared/won) or handle as needed
-        p1_balls_rem = self.selected_player_ball if self.ids.early_8.state == 'down' else 0
+        p2_balls_made = self.selected_opp_ball
+        # Capture player balls legally made if early 8 is toggled down, otherwise default to 7 (cleared/won) or handle as needed
+        p1_balls_made = self.selected_player_ball if self.ids.early_8.state == 'down' else 7
 
         buttons = [self.ids.made_8ball, self.ids.early_8, self.ids.wrong_pocket, self.ids.scratched]
 
@@ -147,11 +145,11 @@ class GameEndPopup(Popup):
         current_shooter = app.current_player
         opponent_player = self.player2 if current_shooter == self.player1 else self.player1
 
-        if p1_balls_rem is not None:
-            current_shooter.update_balls_made(p1_balls_rem)
+        if p1_balls_made is not None:
+            current_shooter.update_balls_made(p1_balls_made)
 
-        if p2_balls_rem is not None:
-            opponent_player.update_balls_made(p2_balls_rem)
+        if p2_balls_made is not None:
+            opponent_player.update_balls_made(p2_balls_made)
 
 
         # 1. Create a structured entry for this match

@@ -104,7 +104,12 @@ class ExitGamePopup(Popup):
 #shows game end summary popup with match stats
 class GameEndSummary(Popup):
     def calculate_shooting_percentage(self, player):
-        misses = max(0, player.turns - player.safeties)
+        app = App.get_running_app()
+        if player == app.player1:
+            safeties = app.p1_safe
+        else:
+            safeties = app.p2_safe
+        misses = max(0, player.misses - safeties)
         print(misses)
         print(player.turns)
         attempts = misses + player.balls_made

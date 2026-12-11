@@ -153,18 +153,17 @@ class MatchScreen8(Screen):
             print(f"{app.current_player.name} played a safety this turn!")
             self.ids.safety_toggle.state = 'normal'
             if app.current_player == app.player1:
-                app.player1.play_safety()
                 app.p1_safe += 1
                 app.played_safe = True
             else:
-                app.player2.play_safety()
                 app.p2_safe += 1
                 app.played_safe = True
+
         app.record_turn_time()
         app.turns += 1
         app.rack_turn_count += 1
         app.innings = app.turns // 2
-        app.current_player.turns += 1
+        app.current_player.misses += 1
         print(app.current_player.turns)
         # --- Switch current_player object reference directly ---
         app.current_player = app.player2 if app.current_player == app.player1 else app.player1

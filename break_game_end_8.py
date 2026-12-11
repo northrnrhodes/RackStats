@@ -30,10 +30,8 @@ class BreakGameEnd(Popup):
         self.game_end_event = f"{app.current_player.name} made the 8 on the break!"
         self.game_winner = app.current_player
         if self.player1 == app.current_player:
-            self.player1.add_win()
             app.p1_wins +=1
         else:
-            self.player2.add_win()
             app.p2_wins +=1
         print(self.game_end_event)
 
@@ -42,11 +40,9 @@ class BreakGameEnd(Popup):
         self.game_end_event = f"{app.current_player.name} broke and ran!"
         self.game_winner = app.current_player
         if self.player1 == app.current_player:
-            self.player1.add_win()
             self.player1.balls_made += 8
             app.p1_wins +=1
         else:
-            self.player2.add_win()
             self.player2.balls_made += 8
             app.p2_wins +=1
         print(self.game_end_event)
@@ -56,12 +52,10 @@ class BreakGameEnd(Popup):
         app = App.get_running_app()
         self.game_end_event = f"{app.current_player.name} made 8 ball but scratched!"
         if self.player1 == app.current_player:
-            self.player2.add_win()
             app.p2_wins +=1
             self.game_winner = app.player2
 
         else:
-            self.player1.add_win()
             app.p1_wins +=1
             app.current_player = app.player2
             self.game_winner = app.player1

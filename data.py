@@ -12,23 +12,16 @@ from datetime import datetime
 class Player(EventDispatcher):
     name = StringProperty("")
     user_id = StringProperty(None)
-    safeties = NumericProperty(0)
-    wins = NumericProperty(0)
-    turns = NumericProperty(0)
+    misses = NumericProperty(0)
+    fouls = NumericProperty(0)
 
     #records balls made per rack, length of list is total games played
     balls_made = NumericProperty(0)
 
 
-    def play_safety(self):
-        self.safeties += 1
-
-    def add_win(self):
-        self.wins += 1
-
-    def update_balls_made(self, balls_remaining):
-        if balls_remaining is not None:
-            self.balls_made += (7 - balls_remaining)
+    def update_balls_made(self, balls_made):
+        if balls_made is not None:
+            self.balls_made += balls_made
 
 
 

@@ -203,6 +203,7 @@ class BilliardsScorekeeping(App):
         if self.player1:
             self.p1_wins = 0
             self.p1_safeties = 0
+            self.p1_safe = 0
             self.player1.wins = 0
             self.player1.safeties = 0
             self.player1 = Player()
@@ -210,6 +211,7 @@ class BilliardsScorekeeping(App):
         if self.player2:
             self.p2_wins = 0
             self.p2_safeties = 0
+            self.p2_safe = 0
             self.player2.wins = 0
             self.player2.safeties = 0
             self.player2 = Player()
