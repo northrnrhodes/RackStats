@@ -93,10 +93,32 @@ class ExitGamePopup(Popup):
     def close(self):
         self.dismiss()
 
+    def delete_current_match(self, match_id, game_data, save_data, user_data_dir):
+        # 1. Remove match_id from game_data across dates
+        if match_id and isinstance(game_data, dict):
+            dates_to_remove = []
+            for date_key, matches_on_date in game_data.items():
+                if isinstance(matches_on_date, dict) and match_id in matches_on_date:
+                    del matches_on_date[match_id]
+                    if not matches_on_date:
+                        dates_to_remove.append(date_key)
+
+            for date_key in dates_to_remove:
+                del game_data[date_key]
+
+            # Trigger Kivy property update & persist to disk
+            game_data = game_data
+            if save_data and hasattr(save_data, "save"):
+                save_data.save(game_data, user_data_dir)
+
+
     def quit_game(self):
         app = App.get_running_app()
+        self.delete_current_match(app.match_id, app.game_data, app.save_data, app.user_data_dir)
+        app.game_data = app.game_data
         app.reset_game_state()
         self.close()
+        print('Quit game and reset game state')
         app.change_screen('home_screen', 'right')
 
 
@@ -107,11 +129,16 @@ class GameEndSummary(Popup):
         app = App.get_running_app()
         if player == app.player1:
             safeties = app.p1_safe
+            misses = max(0, (player.misses + player.fouls) - safeties)
+            print(f'{player.name} played {safeties} safes.')
         else:
             safeties = app.p2_safe
-        misses = max(0, (player.misses + player.fouls) - safeties)
-        print(misses)
-        print(f'{player.name} misses {player.misses} times.')
+            misses = max(0, (player.misses + player.fouls) - safeties)
+            print(f'{player.name} played {safeties} safes.')
+
+
+        print(f'{player.name} missed {misses} times.')
+        print(f'{player.name} committed {player.fouls} fouls')
         attempts = misses + player.balls_made
         shooting_percentage = (player.balls_made/ attempts * 100) if attempts > 0 else 0
         return f'{shooting_percentage:.1f}'

@@ -100,6 +100,7 @@ class SaveData():
     def initialize_new_match(cls, match_id, game_type, user_data_dir):
         history_data = cls.load(user_data_dir)
         today = datetime.now().strftime("%m-%d-%Y")
+        app = App.get_running_app()
 
         if today not in history_data:
             history_data[today] = {}
@@ -109,7 +110,17 @@ class SaveData():
             "match_in_progress": True,
             "game_type": game_type,
             "match_seconds": 0,  # <--- Track total match seconds here
-            "games": []
+            "games": [],
+            "players": [
+                {
+                    "player1": app.player1.name,
+                    "user_id": getattr(app.player1, "user_id", None),
+                },
+                {
+                    "player2": app.player2.name,
+                    "user_id": getattr(app.player2, "user_id", None),
+                },
+            ],
         }
         cls.save(history_data, user_data_dir)
 
@@ -123,22 +134,52 @@ class SaveData():
         if current_date not in history_data:
             history_data[current_date] = {}
 
+        #build players payload
+        p1 = getattr(app, 'player1', None)
+        p2 = getattr(app, 'player2', None)
+        players_payload = [
+            {
+                "player1": getattr(p1, 'name', 'Player 1'),
+                "user_id": getattr(p1, 'user_id', None),
+            },
+            {
+                "player2": getattr(p2, 'name', 'Player 2'),
+                "user_id": getattr(p2, 'user_id', None),
+            },
+        ]
+
         if match_id not in history_data[current_date]:
             history_data[current_date][match_id] = {
                 "match_id": match_id,
                 "game_type": getattr(app, 'game_type', '8-Ball'),
-                "games": []
+                "games": [],
+                "players": players_payload,
             }
 
         match_container = history_data[current_date][match_id]
+        # Ensure every game in current_games_list carries match_id, then filter strictly to this match_id
+        scoped_games = []
+        for g in (current_games_list or []):
+            if isinstance(g, dict):
+                game_copy = dict(g)
+                game_copy.setdefault("match_id", match_id)
+                if game_copy.get("match_id") == match_id:
+                    scoped_games.append(game_copy)
 
         # Update all live metrics directly from app state
-        match_container["games"] = current_games_list
+        match_container["games"] = scoped_games
+        if "players" not in match_container:
+            match_container["players"] = players_payload
+
         match_container["match_in_progress"] = match_in_progress
         match_container["player1_wins"] = getattr(app, 'p1_wins', 0)
         match_container["player2_wins"] = getattr(app, 'p2_wins', 0)
         match_container["player1_safes"] = getattr(app, 'p1_safe', 0)
         match_container["player2_safes"] = getattr(app, 'p2_safe', 0)
+        if hasattr(app, 'match_seconds'):
+            match_container["match_seconds"] = app.match_seconds
+        if hasattr(app, 'turns'):
+            match_container["total_turns"] = app.turns
 
         # Force the exact live turns list into active_rack
         if "active_rack" not in match_container:

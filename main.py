@@ -13,6 +13,7 @@ from kivy.app import App
 from kivy.core.window import Window
 
 
+
 #runs watchdog and window max restrictions
 utils.platform_check_config()
 
@@ -45,6 +46,8 @@ class BilliardsScorekeeping(App):
     p2_wins = NumericProperty(0)
     p1_safe = NumericProperty(0)
     p2_safe = NumericProperty(0)
+    p1_misses = NumericProperty(0)
+    p2_misses = NumericProperty(0)
     p1_fouls = NumericProperty(0)
     p2_fouls = NumericProperty(0)
     current_player = ObjectProperty(None, allownone=True)
@@ -201,15 +204,15 @@ class BilliardsScorekeeping(App):
         if self.player1:
             self.p1_wins = 0
             self.p1_safe = 0
-            self.player1.misses = 0
-            self.player1.fouls = 0
+            self.p1_misses = 0
+            self.p2_fouls = 0
             self.player1 = Player()
 
         if self.player2:
             self.p2_wins = 0
             self.p2_safe = 0
-            self.player2.misses = 0
-            self.player2.fouls = 0
+            self.p2_misses = 0
+            self.p2_fouls = 0
             self.player2 = Player()
 
 

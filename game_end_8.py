@@ -198,11 +198,15 @@ class GameEndPopup(Popup):
                 "player1" : {
                     'name': app.player1.name,
                     'user_id': app.player1.user_id,
+                    'misses': app.player1.misses,
+                    'fouls': app.player1.fouls,
                     'balls_made': app.player1.balls_made
                 },
                 "player2" : {
                     'name': app.player2.name,
                     'user_id': app.player2.user_id,
+                    'misses': app.player2.misses,
+                    'fouls': app.player2.fouls,
                     'balls_made': app.player2.balls_made
                 },
                 "turns": list(app.turn_data)

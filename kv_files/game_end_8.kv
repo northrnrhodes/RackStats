@@ -100,21 +100,21 @@
                 group: 'game_over'
                 id: made_8ball
                 text: 'Made 8 Ball'
-                size_hint: (0.8, 0.10)
+                size_hint: (0.68, 0.125)
                 font_size: '15sp'
 
             SafetyToggle:
                 group: 'game_over'
                 id: early_8
                 text: 'Made 8 ball early'
-                size_hint: (0.8, 0.10)
+                size_hint: (0.68, 0.125)
                 font_size: '15sp'
 
             SafetyToggle:
                 group: 'game_over'
                 id: wrong_pocket
                 text: '8 Ball wrong pocket'
-                size_hint: (0.8, 0.10)
+                size_hint: (0.68, 0.125)
                 font_size: '15sp'
 
 
@@ -122,19 +122,19 @@
                 group: 'game_over'
                 id: scratched
                 text: 'Scratched on 8 Ball'
-                size_hint: (0.8, 0.10)
+                size_hint: (0.68, 0.125)
                 font_size: '15sp'
 
 
             Widget:
-                size_hint_y: .05
+                size_hint_y: .09
 
 
             #Toggle buttons for selecting opponent balls remaining
             BoxLayout:
                 orientation: 'vertical'
                 spacing: dp(2)
-                size_hint_y: 0.28
+                size_hint_y: 0.5
 
                 Label:
                     text: 'Opp. Balls Made'
@@ -210,7 +210,7 @@
                 orientation: 'vertical'
                 spacing: dp(2)
                 # If made_8ball is down, it expands to 0.34. Otherwise, it collapses to 0 height.
-                size_hint_y: 0.28
+                size_hint_y: 0.5
                 opacity: 1 if early_8.state == 'down' else 0
                 disabled: early_8.state != 'down'
 
