@@ -206,11 +206,11 @@ class MatchScreen8(Screen):
         # Grab the last turn data before popping it
         last_turn = app.turn_data[-1]
 
-        # 3. Force the timer text to update
+        # Force the timer text to update
         minutes = app.seconds_passed // 60
         seconds = app.seconds_passed % 60
         app.timer_text = f'{minutes:02}:{seconds:02}'
-        # 4. Ensure the timer is running
+        #  Ensure the timer is running
         # If the user hit 'End Turn' (which stops it), we resume it here
         if not app.is_running:
             app.start_timer()
@@ -219,7 +219,7 @@ class MatchScreen8(Screen):
         turn_player = last_turn.get('player')  # The player who made this specific turn
 
         if last_turn.get('played_safe') == True:
-            # 2. Revert the temporary UI app variable displayed on screen
+            # Revert the temporary UI app variable displayed on screen
             if turn_player == app.player1.name:
                 app.p1_safe -= 1
                 app.player1.misses -= 1

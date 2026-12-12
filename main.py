@@ -70,9 +70,7 @@ class BilliardsScorekeeping(App):
     turn_data = ListProperty([])
     game_data = DictProperty()
 
-    # #color themes
-    # main_color = StringProperty('#102A44') #darkblue
-    # accent_color = StringProperty('#A48B5D') #gold
+
 
     main_color = StringProperty('#121718') #charcoal grey main canvas
     charcoal_2 = StringProperty('#1A2123')#button/card fills
@@ -80,12 +78,10 @@ class BilliardsScorekeeping(App):
     grey_green = StringProperty('#3A5A48') #secondary grey/green
     text_color1 = StringProperty('#4CEB63') #mint green for text
     text_color2 = StringProperty('#FF9F43') #amber/neon orange for text and border highlights
-    # accent_color = StringProperty('#FFB259') #bright orange
+
 
     def on_start(self):
         Clock.schedule_once(self.switch_to_menu, 2.0)
-        # setup_screen = self.root.get_screen('setup_screen')
-        # print(setup_screen)
 
 
     def switch_to_menu(self, dt):
@@ -119,7 +115,7 @@ class BilliardsScorekeeping(App):
         screen_manager.transition.duration = .25
         screen_manager.transition.direction = direction
         screen_manager.current = screen_name
-        # screen = self.root.ids.game_setup_screen
+
 
 
     def check_unfinished_match(self):

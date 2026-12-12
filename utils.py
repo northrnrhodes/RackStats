@@ -5,7 +5,7 @@ from kivy.app import App
 
 def platform_check_config():
     #platform check for watchdog (live preview editing for kivy)
-    # 3. Watchdog Desktop-Only Block (Right here, before your App class)
+    # Watchdog Desktop-Only Block (Right here, before your App class)
     if platform not in ('ios', 'android'):
         print('Platform is not ios or android')
         # open kivy window on external screen so it doesnt warped widgets
@@ -39,13 +39,13 @@ def platform_check_config():
 
                     target_path = getattr(event, 'dest_path', None) or event.src_path
 
-                    # 1. Python file changes still restart the application process
+                    #  Python file changes still restart the application process
                     if target_path.endswith('.py'):
                         print(f"\n🔥 [Watchdog] Python code change detected: {target_path}")
                         print("🔄 Restarting app with latest changes...")
                         os.execv(sys.executable, [sys.executable] + sys.argv)
 
-                    # 2. KV file changes hot-reload LIVE without closing the window!
+                    # KV file changes hot-reload LIVE without closing the window!
                     elif target_path.endswith('.kv'):
                         print(f"\n✨ [Watchdog] KV layout change detected: {target_path}")
                         Clock.schedule_once(lambda dt: self.hot_reload_kv(target_path), 0)
@@ -54,7 +54,7 @@ def platform_check_config():
                     try:
                         print(f"🔄 Hot-reloading KV file in-place...")
 
-                        # 1. Grab the app instance and find the active ScreenManager to remember your spot
+                        #  Grab the app instance and find the active ScreenManager to remember your spot
                         app = App.get_running_app()
                         current_screen_name = None
 
@@ -64,11 +64,11 @@ def platform_check_config():
                                 current_screen_name = sm.current
                                 print(f"📍 Saving current screen state: '{current_screen_name}'")
 
-                        # 2. Unload and reload the updated KV file
+                        #  Unload and reload the updated KV file
                         Builder.unload_file(filepath)
                         Builder.load_file(filepath)
 
-                        # 3. Rebuild the root UI tree inside the active window
+                        #  Rebuild the root UI tree inside the active window
                         if app and hasattr(app, 'root') and app.root:
                             parent = app.root.parent
                             if parent:
@@ -77,7 +77,7 @@ def platform_check_config():
                             if app.root and parent:
                                 parent.add_widget(app.root)
 
-                        # 4. Restore you right back to the screen you were editing!
+                        #  Restore you right back to the screen you were editing!
                         if current_screen_name and app and app.root:
                             new_sm = self._find_screen_manager(app.root)
                             if new_sm:

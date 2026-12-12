@@ -19,7 +19,7 @@ class ResumeMatch(Popup):
         app = App.get_running_app()
         match_data = self.unfinished_match or {}
 
-        # 1. Unpack basic match metadata
+        # Unpack basic match metadata
         app.match_id = match_data.get("match_id", "")
         app.game_type = match_data.get("game_type", "")
         app.match_in_progress = True
@@ -176,7 +176,7 @@ class ResumeMatch(Popup):
         deleted = False
 
         if isinstance(history_data, dict):
-            # CHANGED: Check target_date first using the loaded history_data dictionary
+            #  Check target_date first using the loaded history_data dictionary
             if target_date in history_data and isinstance(history_data[target_date], dict):
                 if target_match_id in history_data[target_date]:
                     del history_data[target_date][target_match_id]

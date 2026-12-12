@@ -84,7 +84,7 @@ class BreakGameEnd(Popup):
         elif self.ids.scratched.state == 'down':
             self.made_8_and_scratched()
 
-        # 1. Create a structured entry for this match
+        # Create a structured entry for this match
 
         # get todays date and time for timestamp
         current_date = datetime.now().strftime("%m-%d-%Y")
@@ -106,7 +106,7 @@ class BreakGameEnd(Popup):
 
         match_container = app.game_data[current_date][app.match_id]
 
-        # 1. Calculate rack time first using your turn data
+        # Calculate rack time first using your turn data
         total_rack_seconds = sum(turn.get('turn_time', 0) for turn in app.turn_data)
         minutes, seconds = divmod(total_rack_seconds, 60)
         formatted_rack_time = f"{minutes:02}:{seconds:02}"
@@ -139,10 +139,10 @@ class BreakGameEnd(Popup):
         match_container["player1_safes"] = app.p1_safe
         match_container["player2_safes"] = app.p2_safe
         # save match data to game_data dictionary on disk
-        # 5. Notify Kivy that the property has changed
+        #  Notify Kivy that the property has changed
         app.game_data = app.game_data
 
-        # 6. Save using the new method signature (with user_data_dir)
+        # Save using the new method signature (with user_data_dir)
         try:
             app.save_data.save(app.game_data, app.user_data_dir)
 

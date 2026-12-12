@@ -53,7 +53,7 @@ class PlayerPopup(Popup):
         app = App.get_running_app()
         typed_name = self.ids.new_player_input.text.strip()
 
-        # 1. Check if the app slot is currently None, and initialize a fresh Player object if so
+        # Check if the app slot is currently None, and initialize a fresh Player object if so
         if self.slot_id == 1:
             if app.player1 is None:
                 app.player1 = Player(name="", user_id="")  # Assuming 'Player' is your class from data.py
@@ -94,7 +94,7 @@ class ExitGamePopup(Popup):
         self.dismiss()
 
     def delete_current_match(self, match_id, game_data, save_data, user_data_dir):
-        # 1. Remove match_id from game_data across dates
+        # Remove match_id from game_data across dates
         if match_id and isinstance(game_data, dict):
             dates_to_remove = []
             for date_key, matches_on_date in game_data.items():
