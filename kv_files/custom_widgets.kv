@@ -95,9 +95,12 @@
     is_active: False
     defensive_count: 0
     wins_count: 0
+    foul_count: 0
     orientation: 'vertical'
     size_hint_y: None
     height: dp(140) # Fixed height prevents collapsing
+    padding: [dp(10), dp(8), dp(10), dp(8)]
+    spacing: dp(4)
 
 
     canvas.before:
@@ -118,26 +121,33 @@
             width: dp(2.0) if root.is_active else dp(1.0)
             rounded_rectangle: (self.x, self.y, self.width, self.height, dp(10))
 
+
+    Widget:
+        size_hint_y: 0.12
+
     Label:
         text: root.player_name
         font_size: '30sp'
         color: utils.get_color_from_hex(app.text_color1) if root.is_active else utils.get_color_from_hex(app.text_color2)
-        text_size: (self.width, self.height) # Forces the label to fill the box
+        text_size: self.size
+        size_hint_y: 0.32
         halign: 'center'
-        valign: 'top' # Pins text to the top
-        padding: [0, 10, 0, 0] # Small offset to keep text off the border
+        valign: 'middle' # Pins text to the middle
 
+    Widget:
+        size_hint_y: 0.12
 
     BoxLayout:
         orientation: 'horizontal'
-        size_hint_y: 0.5 # Takes up half the remaining space
+        size_hint_y: 0.2
         spacing: dp(10)
         padding: [dp(20), 0, dp(20), 0]
 
         Image:
             source: 'images/trophy.png'
-            size_hint_x: None
-            width: dp(25)
+            size_hint: None, None
+            size: (dp(18), dp(18))
+            pos_hint: {'center_y': 0.5}
             allow_stretch: True
             keep_ratio: True
 
@@ -145,13 +155,18 @@
             text: str(root.wins_count)
             font_size: '20sp'
             color: utils.get_color_from_hex(app.text_color2)
-            # ### CHANGED: Set size_hint_x to fill space between icons
+            # ### Set size_hint_x to fill space between icons
             size_hint_x: 0.5
+            size_hint_y: 1
+            text_size: self.size
+            halign: 'center'
+            valign: 'middle'
 
         Image:
             source: 'images/shield.png'
-            size_hint_x: None
-            width: dp(25)
+            size_hint: None, None
+            size: (dp(18), dp(18))
+            pos_hint: {'center_y': 0.5}
             allow_stretch: True
             keep_ratio: True
 
@@ -159,11 +174,44 @@
             text: str(root.defensive_count)
             font_size: '20sp'
             color: utils.get_color_from_hex(app.text_color2)
-            # ### CHANGED: Set size_hint_x to fill space between icons
+            # Set size_hint_x to fill space between icons
             size_hint_x: 0.5
+            size_hint_y: 1
+            text_size: self.size
+            halign: 'center'
+            valign: 'middle'
+
+    Widget:
+        size_hint_y: .05
+
+    # Separator line between trophies/wins/defenses and Fouls label
+    Widget:
+        size_hint_x: 0.85
+        size_hint_y: None
+        height: dp(1.5)
+        pos_hint: {'center_x': 0.5}
+        canvas:
+            Color:
+                rgba: utils.get_color_from_hex(app.text_color2)
+            Rectangle:
+                pos: self.pos
+                size: self.size
+
+    Widget:
+        size_hint_y: .05
+
+
+    Label:
+        text: f'Fouls: {root.foul_count}'
+        font_size: '20sp'
+        color: utils.get_color_from_hex(app.text_color2)
+        size_hint_y: 0.3
+        text_size: self.size
+        halign: 'center'
+        valign: 'middle'
 
     Widget: # Pushes everything to the top
-        size_hint_y: .1
+        size_hint_y: .04
 
 
 #toggle for playing safeties

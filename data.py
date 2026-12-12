@@ -31,13 +31,13 @@ class SaveData():
     @staticmethod
     def get_path(user_data_dir):
         '''retrieves path for match history data inside user_data_dir'''
-        # CHANGED: Removed if/elif/else Documents/Library splitting and joined directly to user_data_dir
+        # Removed if/elif/else Documents/Library splitting and joined directly to user_data_dir
         return os.path.join(user_data_dir, 'match_history.json')
 
     @staticmethod
     def get_player_path(user_data_dir):
         '''retrieves path for available users list inside user_data_dir'''
-        # CHANGED: Removed if/elif/else Documents/Library splitting and joined directly to user_data_dir
+        # Removed if/elif/else Documents/Library splitting and joined directly to user_data_dir
         return os.path.join(user_data_dir, 'player_list.json')
 
     @classmethod
@@ -45,7 +45,7 @@ class SaveData():
         '''saves match history data to directory'''
         try:
             path = cls.get_path(user_data_dir)
-            # CHANGED: Ensures the directory returned by get_path(user_data_dir) exists before writing
+            # ensures the directory returned by get_path(user_data_dir) exists before writing
             os.makedirs(os.path.dirname(path), exist_ok=True)
 
             with open(path, 'w') as f:
@@ -59,7 +59,7 @@ class SaveData():
     @classmethod
     def load(cls, user_data_dir):
         '''loads all game data into memory'''
-        # CHANGED: Loads match_history.json from the new get_path(user_data_dir) path
+        #  Loads match_history.json from the new get_path(user_data_dir) path
         path = cls.get_path(user_data_dir)
         if os.path.exists(path):
             try:
@@ -77,7 +77,7 @@ class SaveData():
         '''saves player data to directory'''
         try:
             path = cls.get_player_path(user_data_dir)
-            # CHANGED: Ensures the directory returned by get_player_path(user_data_dir) exists before writing
+            # Ensures the directory returned by get_player_path(user_data_dir) exists before writing
             os.makedirs(os.path.dirname(path), exist_ok=True)
 
             player_data = [
@@ -214,7 +214,7 @@ class SaveData():
 
     @classmethod
     def load_players(cls, user_data_dir, player_class):
-        # CHANGED: Loads player_list.json from the new get_player_path(user_data_dir) path
+        # Loads player_list.json from the new get_player_path(user_data_dir) path
         path = cls.get_player_path(user_data_dir)
         if os.path.exists(path):
             try:

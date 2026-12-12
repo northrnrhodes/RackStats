@@ -3,6 +3,7 @@
 
 # Set the dark blue background for the entire screen
 <MatchScreen8>
+    is_turn_one: app.rack_turn_count == 0
     canvas.before:
         Color:
             rgba: utils.get_color_from_hex(app.main_color)
@@ -84,6 +85,110 @@
             orientation: 'vertical'
             spacing: dp(20)
 
+            BoxLayout:  #horizontal 3-button split on Turn 1 -> 2-button split after Turn 1
+                orientation: 'horizontal'
+                size_hint: (.5, .05) # matches GoldButton width & height below
+                pos_hint: {'center_x': 0.5} # keeps split row aligned with buttons below
+                spacing: 0 #  seamless join with square middle button
+
+                ToggleButton:
+                    id: safety_toggle
+                    text: "Safety"
+                    group: 'turn_modifiers'
+                    allow_no_selection: True #allow tapping again to deselect
+                    font_size: '15sp'
+                    color: utils.get_color_from_hex(app.text_color2)
+                    background_normal: ''
+                    background_down: ''
+                    background_color: (0, 0, 0, 0)
+                    size_hint_x: 1
+                    size_hint_y: 1
+                    canvas.before:
+                        Color:  #adds active background fill inside rounded left edge only
+                            rgba: (1, 1, 1, 0.14) if self.state == 'down' else (0, 0, 0, 0)
+                        RoundedRectangle: # draw active fill curved only on outer edge
+                            pos: self.pos
+                            size: self.size
+                            radius: [dp(16), 0 , 0, dp(16)]
+                        Color:
+                            rgba: utils.get_color_from_hex(app.text_color2) if self.state == 'down' else (0.18, 0.75, 0.35, 1)
+                        Line:
+                            width: dp(1.0)
+                            rounded_rectangle: (self.x, self.y, self.width, self.height, dp(16), 0, 0, dp(16)) #curves just outer left edge
+
+
+                ToggleButton:
+                    id: dry_break_toggle
+                    text: "Dry\nBreak"
+                    halign: 'center' # horizontally center each line
+                    valign: 'middle' # vertically center the two lines
+                    text_size: self.size
+                    group: 'turn_modifiers'
+                    font_size: '14sp'
+                    allow_no_selection: True # allows for tapping again to deselect
+                    color: utils.get_color_from_hex(app.text_color2)
+                    background_normal: ''
+                    background_down: ''
+                    background_color: (0, 0, 0, 0)
+                    size_hint_x: 1 if root.is_turn_one else None #disappears after turn 1 so buttons meet
+                    width: (self.parent.width / 3) if root.is_turn_one else 0
+                    size_hint_y: 1
+                    opacity: 1 if root.is_turn_one else 0
+                    disabled: not root.is_turn_one
+                    canvas.before:
+                        Color:
+                            rgba: ((1, 1, 1, 0.14) if self.state == 'down' else (0, 0, 0, 0)) if root.is_turn_one else (0, 0, 0, 0)
+                        Rectangle:
+                            pos: self.pos
+                            size: self.size
+                        Color:
+                            rgba: (utils.get_color_from_hex(app.text_color2) if self.state == 'down' else (0.18, 0.75, 0.35, 1)) if root.is_turn_one else (0, 0, 0, 0)
+                        Line:
+                            width: dp(1.0) if root.is_turn_one else 0.001
+                            rectangle: (self.x, self.y, self.width, self.height)
+
+
+                ToggleButton:
+                    id: foul_toggle
+                    text: 'Foul'
+                    group: 'turn_modifiers'
+                    allow_no_selection: True #allos for tapping again to deselect
+                    font_size: '15sp'
+                    color: utils.get_color_from_hex(app.text_color2)
+                    background_normal: ''
+                    background_down: ''
+                    background_color: (0, 0, 0, 0)
+                    size_hint_x: 1
+                    size_hint_y: 1
+                    canvas.before:
+                        Color:
+                            rgba: (1, 1, 1, 0.14) if self.state == 'down' else (0, 0, 0, 0)
+                        RoundedRectangle:
+                            pos: self.pos
+                            size: self.size
+                            radius: [0, dp(16), dp(16), 0]
+                        Color:
+                            rgba: utils.get_color_from_hex(app.text_color2) if self.state == 'down' else (0.18, 0.75, 0.35, 1)
+
+                        Line:
+                            width: dp(1.0) #
+                            rounded_rectangle: (self.x, self.y, self.width, self.height, 0, dp(16), dp(16), 0) #curves only outer right edge
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
             GoldButton:
                 text: f"{app.current_player.name if app.current_player and app.current_player.name else 'Player'}'s turn over"
                 font_size: '20sp'
@@ -91,14 +196,10 @@
                 size_hint: (.5, .05)
                 on_release: root.change_player()
 
-            SafetyToggle:
-                id: safety_toggle
-                text: 'Safety'
-                size_hint: (.5, .05)
-                font_size: '20sp'
 
             GoldButton:
                 text: 'Game Over'
+                text_color: app.text_color2
                 size_hint: (.5, .05)
                 font_size: '20sp'
                 on_release: root.show_popup()
@@ -106,7 +207,8 @@
 
             GoldButton:
                 text: 'Previous turn'
-                color: utils.get_color_from_hex(app.text_color2)
+
+                color: utils.get_color_from_hex(app.text_color1)
                 size_hint: (.5, .05)
                 font_size: '20sp'
                 disabled: app.rack_turn_count == 0

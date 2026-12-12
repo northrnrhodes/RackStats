@@ -171,7 +171,7 @@ class ResumeMatch(Popup):
         target_date = self.unfinished_match.get("match_date") or datetime.now().strftime("%m-%d-%Y")
         print(f"Attempting to discard match ID: {target_match_id} for date: {target_date}")
 
-        # CHANGED: Load directly from disk via SaveData.load() instead of relying on potentially stale app.game_data
+        # Load directly from disk via SaveData.load() instead of relying on potentially stale app.game_data
         history_data = SaveData.load(app.user_data_dir)
         deleted = False
 
@@ -184,7 +184,7 @@ class ResumeMatch(Popup):
                         del history_data[target_date]
                     deleted = True
 
-            # CHANGED: Added fallback scan across all date keys in case match_date is missing or differs
+            #  Added fallback scan across all date keys in case match_date is missing or differs
             if not deleted:
                 for date_str, matches_dict in list(history_data.items()):
                     if isinstance(matches_dict, dict) and target_match_id in matches_dict:
@@ -195,7 +195,7 @@ class ResumeMatch(Popup):
                         break
 
         if deleted:
-            # CHANGED: Call SaveData.save() directly and sync the updated dictionary back to app.game_data
+            #  Call SaveData.save() directly and sync the updated dictionary back to app.game_data
             SaveData.save(history_data, app.user_data_dir)
             app.game_data = history_data
             print(f"Match {target_match_id} completely deleted from match history.")
@@ -206,6 +206,6 @@ class ResumeMatch(Popup):
 
         # Reset app state flags and return to setup screen
         app.match_in_progress = False
-        # CHANGED: Removed redundant app.match_started = False flag
+        #Removed redundant app.match_started = False flag
         app.game_active = False
         app.change_screen('setup_screen')
