@@ -3,7 +3,7 @@
 
 # Set the dark blue background for the entire screen
 <MatchScreen8>
-    is_turn_one: app.rack_turn_count == 0
+    is_turn_one: app.rack_turn_count == 1
     canvas.before:
         Color:
             rgba: utils.get_color_from_hex(app.main_color)
@@ -40,6 +40,7 @@
                 player_name: app.player1.name if app.player1 else ""
                 defensive_count: app.p1_safe
                 wins_count: app.p1_wins
+                foul_count: app.p1_fouls
                 is_active: app.current_player == app.player1
 
 
@@ -54,6 +55,7 @@
                 player_name: app.player2.name if app.player2 else ""
                 defensive_count: app.p2_safe
                 wins_count: app.p2_wins
+                foul_count: app.p2_fouls
                 is_active: app.current_player == app.player2
 
 

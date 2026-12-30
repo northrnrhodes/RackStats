@@ -128,14 +128,9 @@ class GameEndSummary(Popup):
     def calculate_shooting_percentage(self, player):
         app = App.get_running_app()
         if player == app.player1:
-            safeties = app.p1_safe
-            misses = max(0, (player.misses + player.fouls) - safeties)
-            print(f'{player.name} played {safeties} safes.')
+            misses = player.misses
         else:
-            safeties = app.p2_safe
-            misses = max(0, (player.misses + player.fouls) - safeties)
-            print(f'{player.name} played {safeties} safes.')
-
+            misses = player.misses
 
         print(f'{player.name} missed {misses} times.')
         print(f'{player.name} committed {player.fouls} fouls')

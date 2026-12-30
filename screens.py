@@ -151,26 +151,46 @@ class MatchScreen8(Screen):
 
         if self.ids.safety_toggle.state == 'down':
             print(f"{app.current_player.name} played a safety this turn!")
-            self.ids.safety_toggle.state = 'normal'
             if app.current_player == app.player1:
                 app.p1_safe += 1
-                app.played_safe = True
+                app.turn_end_event = 'safe'
+                self.ids.safety_toggle.state = 'normal'
             else:
                 app.p2_safe += 1
-                app.played_safe = True
+                app.turn_end_event = 'safe'
+                self.ids.safety_toggle.state = 'normal'
+
+        if self.ids.foul_toggle.state == 'down':
+            print(f"{app.current_player.name} fouled this turn!")
+            if app.current_player == app.player1:
+                app.p1_fouls += 1
+                app.turn_end_event = 'foul'
+                self.ids.foul_toggle.state = 'normal'
+            else:
+                app.p2_fouls += 1
+                app.turn_end_event = 'foul'
+                self.ids.foul_toggle.state = 'normal'
+
+        if self.ids.dry_break_toggle.state == 'down':
+            app.turn_end_event = 'dry_break'
+            self.ids.dry_break_toggle.state = 'normal'
+
+        if app.turn_end_event is None:
+            app.turn_end_event = 'miss'
 
         app.record_turn_time()
-
         app.turns += 1
+
+        if app.turn_end_event not in ('safe', 'dry_break'):
+            app.current_player.misses += 1
+
         app.rack_turn_count += 1
         app.innings = app.turns // 2
-        app.current_player.misses += 1
-        print(app.current_player.misses)
+
+        print(f'{app.current_player.name} has {app.current_player.misses} misses so far!')
 
         # --- Switch current_player object reference directly ---
         app.current_player = app.player2 if app.current_player == app.player1 else app.player1
-        if app.played_safe == True:
-            app.played_safe = False
 
         # --- Save mid-rack turns and stats to 'active_rack' for crash recovery ---
         match_container["player1_wins"] = app.p1_wins
@@ -190,7 +210,7 @@ class MatchScreen8(Screen):
             user_data_dir=app.user_data_dir,
             match_in_progress=True
         )
-
+        app.turn_end_event = None
 
     def previous_player(self):
         app = App.get_running_app()
@@ -214,18 +234,29 @@ class MatchScreen8(Screen):
         # If the user hit 'End Turn' (which stops it), we resume it here
         if not app.is_running:
             app.start_timer()
+        #fetches player object of last player to shoot
+        turn_player = last_turn.get('player')
 
-        # --- Revert Safety Data based on WHO took the turn ---
-        turn_player = last_turn.get('player')  # The player who made this specific turn
+        #fetches last turn event to revert safeties, fouls, or regular misses
+        turn_event = last_turn.get('turn_end_event')
 
-        if last_turn.get('played_safe') == True:
-            # Revert the temporary UI app variable displayed on screen
-            if turn_player == app.player1.name:
+        is_p1 = turn_player == app.player1.name
+
+        if turn_event == 'safe':
+            if is_p1:
                 app.p1_safe -= 1
-                app.player1.misses -= 1
             else:
                 app.p2_safe -= 1
-                app.player2.misses -= 1
+        elif turn_event == 'foul':
+            if is_p1:
+                app.p1_fouls -= 1
+            else:
+                app.p2_fouls -= 1
+
+        if turn_event not in ('safe', 'dry_break'):
+            target_player = app.player1 if is_p1 else app.player2
+            if target_player.misses > 0:
+                target_player.misses -= 1
 
         # --- Revert current_player safely using the turn's owner ---
         if turn_player == app.player1.name:

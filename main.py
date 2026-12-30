@@ -53,10 +53,10 @@ class BilliardsScorekeeping(App):
     current_player = ObjectProperty(None, allownone=True)
 
     turns = NumericProperty(0)
-    rack_turn_count = NumericProperty(0)
+    rack_turn_count = NumericProperty(1)
     innings = NumericProperty(0)
     match_count = NumericProperty(1)
-    played_safe = BooleanProperty(False)
+    turn_end_event = StringProperty(None, allownone=True)
 
 
     #game_clock variables
@@ -186,7 +186,7 @@ class BilliardsScorekeeping(App):
         self.is_running = False
         self.seconds_passed = 0
         self.timer_text = '00:00'
-        self.rack_turn_count = 0
+        self.rack_turn_count = 1
         self.match_id = ''
         self.turns = 0
 
@@ -214,9 +214,7 @@ class BilliardsScorekeeping(App):
 
     def record_turn_time(self):
         # --- Method to save and reset timer ---
-        self.turn_data.append({'player': self.current_player.name, 'turn_time': self.seconds_passed, 'played_safe': self.played_safe})
-        if self.played_safe:
-            self.played_safe = False
+        self.turn_data.append({'player': self.current_player.name, 'user_id': self.current_player.user_id, 'turn_time': self.seconds_passed, 'turn_end_event': self.turn_end_event})
         self.seconds_passed = 0
         self.timer_text = '00:00'
 

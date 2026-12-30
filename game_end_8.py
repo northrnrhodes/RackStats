@@ -53,6 +53,7 @@ class GameEndPopup(Popup):
 
     def early_8(self):
         app = App.get_running_app()
+
         self.game_end_event = f"{app.current_player.name} made 8ball early!"
         if self.player1 == app.current_player:
             app.p2_wins += 1
@@ -62,7 +63,7 @@ class GameEndPopup(Popup):
             self.game_winner = app.player1
             self.player2.fouls += 1
             app.p1_wins += 1
-
+        app.turn_end_event = 'early 8'
         app.record_turn_time()
         app.turns += 1
         app.innings = app.turns // 2
@@ -83,7 +84,7 @@ class GameEndPopup(Popup):
             self.game_winner = app.player1
             self.player2.misses += 1
             app.p1_wins +=1
-
+        app.turn_end_event = '8ball wrong pocket'
         app.record_turn_time()
         app.turns += 1
         app.innings = app.turns // 2
@@ -104,7 +105,7 @@ class GameEndPopup(Popup):
             app.player2.fouls += 1
             app.current_player = app.player2
             self.game_winner = app.player1
-
+        app.turn_end_event = 'scratched on 8ball'
         app.record_turn_time()
         app.turns += 1
         app.innings = app.turns // 2
