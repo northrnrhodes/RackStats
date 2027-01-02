@@ -92,19 +92,35 @@ class BreakGameEnd(Popup):
         print(current_date)
         print(current_time)
 
-        # <-Added safety check to prevent KeyError if match_id is missing --->
-        if current_date not in app.game_data:
-            app.game_data[current_date] = {}
-
+        #Initialize nested player1/player2 stat objects + timestamp
         if app.match_id not in app.game_data[current_date]:
             app.game_data[current_date][app.match_id] = {
-                "match_id": app.match_id,
+                "timestamp": current_time,
                 "match_in_progress": True,
                 "game_type": app.game_type,
-                "games": []
+                "player1": {
+                    "name": app.player1.name,
+                    "user_id": getattr(app.player1, "user_id", None),
+                    "wins": 0,
+                    "safes": 0,
+                    "misses": 0,
+                    "fouls": 0,
+                    "balls_made": 0,
+                },
+                "player2": {
+                    "name": app.player2.name,
+                    "user_id": getattr(app.player2, "user_id", None),
+                    "wins": 0,
+                    "safes": 0,
+                    "misses": 0,
+                    "fouls": 0,
+                    "balls_made": 0,
+                },
+                "games": [],
             }
 
         match_container = app.game_data[current_date][app.match_id]
+        match_container["game_type"] = app.game_type
 
         # Calculate rack time first using your turn data
         total_rack_seconds = sum(turn.get('turn_time', 0) for turn in app.turn_data)
@@ -112,19 +128,8 @@ class BreakGameEnd(Popup):
         formatted_rack_time = f"{minutes:02}:{seconds:02}"
 
         game_entry = {
-            "timestamp": current_time,
             "game": app.match_count,
             'rack_time': formatted_rack_time,
-            "player1": {
-                'name': app.player1.name,
-                'user_id': app.player1.user_id,
-                'balls_made': app.player1.balls_made
-            },
-            "player2": {
-                'name': app.player2.name,
-                'user_id': app.player2.user_id,
-                'balls_made': app.player2.balls_made
-            },
             "total_innings": len(app.turn_data) // 2,
             "match_winner": self.game_winner.name,
             "game_end_event": self.game_end_event,
@@ -134,12 +139,27 @@ class BreakGameEnd(Popup):
         # Append your finished game entry
         match_container['games'].append(game_entry)
 
-        match_container["player1_wins"] = app.p1_wins
-        match_container["player2_wins"] = app.p2_wins
-        match_container["player1_safes"] = app.p1_safe
-        match_container["player2_safes"] = app.p2_safe
-        # save match data to game_data dictionary on disk
-        #  Notify Kivy that the property has changed
+        # CHANGED: Reset in-memory rack state before deciding whether to continue or end match
+        app.turn_data = []
+        app.rack_turn_count = 0
+
+        # retrieve play again choice and trigger game end summary if user chooses 'no'
+        if self.ids.yes.state == 'down':
+            app.match_count += 1
+            # User wants to play another rack, so keep match_in_progress = True and set game_active = True for the next rack
+            app.game_active = True
+            match_container["match_in_progress"] = True
+            match_container["active_rack"] = {"turns": []}
+            print(f'Now starting game {app.match_count}')
+        elif self.ids.no.state == 'down':
+            print('Game Over!')
+            print(f'Player 1 made {app.player1.balls_made} total balls')
+            print(f'Player 2 made {app.player2.balls_made} total balls')
+            app.match_in_progress = False
+            app.game_active = False
+            match_container["match_in_progress"] = False
+            match_container.pop("active_rack", None)
+
         app.game_data = app.game_data
 
         # Save using the new method signature (with user_data_dir)
@@ -149,10 +169,6 @@ class BreakGameEnd(Popup):
             self.ids.error_label.text = "Match saved successfully!"
             self.ids.error_label.color = (0, 1, 0, 1)
 
-            app.turn_data = []
-            app.rack_turn_count = 0
-
-
             # Close after success
             Clock.schedule_once(self.close_popup, 1.5)
             app.start_timer()
@@ -160,20 +176,7 @@ class BreakGameEnd(Popup):
             self.ids.error_label.text = "Match saved failed!"
             self.ids.error_label.color = (1, 0, 0, 1)  # Red
 
-        #retrieve play again choice and trigger game end summary if user chooses 'no'
-        if self.ids.yes.state == 'down':
-            app.match_count += 1
-            print(f'Now starting game {app.match_count}')
-            # User wants to play another rack, so keep match_in_progress = True and set game_active = True for the next rack
-            app.game_active = True
-        elif self.ids.no.state == 'down':
-            print('Game Over!')
-            print(f'Player 1 made {app.player1.balls_made} total balls')
-            print(f'Player 2 made {app.player2.balls_made} total balls')
-            app.match_in_progress = False
-            app.game_active = False
-            match_container["match_in_progress"] = False
-            app.save_data.save(app.game_data, app.user_data_dir)
+        if self.ids.no.state == 'down':
             self.show_popup()
 
     def close_popup(self, dt=None):

@@ -133,7 +133,6 @@ class GameEndSummary(Popup):
             misses = player.misses
 
         print(f'{player.name} missed {misses} times.')
-        print(f'{player.name} committed {player.fouls} fouls')
         attempts = misses + player.balls_made
         shooting_percentage = (player.balls_made/ attempts * 100) if attempts > 0 else 0
         return f'{shooting_percentage:.1f}'

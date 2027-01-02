@@ -13,7 +13,7 @@ class Player(EventDispatcher):
     name = StringProperty("")
     user_id = StringProperty(None)
     misses = NumericProperty(0)
-    fouls = NumericProperty(0)
+
 
     #records balls made per rack, length of list is total games played
     balls_made = NumericProperty(0)
@@ -31,13 +31,13 @@ class SaveData():
     @staticmethod
     def get_path(user_data_dir):
         '''retrieves path for match history data inside user_data_dir'''
-        # Removed if/elif/else Documents/Library splitting and joined directly to user_data_dir
+        #if/elif/else Documents/Library splitting and joined directly to user_data_dir
         return os.path.join(user_data_dir, 'match_history.json')
 
     @staticmethod
     def get_player_path(user_data_dir):
         '''retrieves path for available users list inside user_data_dir'''
-        # Removed if/elif/else Documents/Library splitting and joined directly to user_data_dir
+        #if/elif/else Documents/Library splitting and joined directly to user_data_dir
         return os.path.join(user_data_dir, 'player_list.json')
 
     @classmethod
@@ -105,24 +105,45 @@ class SaveData():
         if today not in history_data:
             history_data[today] = {}
 
+        #Guard player1/player2 access in case a match starts before a player object is populated
+        p1 = getattr(app, "player1", None)
+        p2 = getattr(app, "player2", None)
+
+
         history_data[today][match_id] = {
-            "match_id": match_id,
+            "timestamp": datetime.now().strftime("%I:%M:%S %p"),
             "match_in_progress": True,
             "game_type": game_type,
             "match_seconds": 0,  # <--- Track total match seconds here
+            "player1":
+                {
+                    "name": getattr(p1, "name", "Player 1"),
+                    "user_id": getattr(p1, "user_id", None),
+                    "wins": 0,
+                    "safes": 0,
+                    "misses": 0,
+                    "fouls": 0,
+                    "balls_made": 0,
+                },
+            "player2":
+                {
+                    "name": getattr(p2, "name", "Player 2"),
+                    "user_id": getattr(p2, "user_id", None),
+                    "wins": 0,
+                    "safes": 0,
+                    "misses": 0,
+                    "fouls": 0,
+                    "balls_made": 0,
+                },
             "games": [],
-            "players": [
-                {
-                    "player1": app.player1.name,
-                    "user_id": getattr(app.player1, "user_id", None),
-                },
-                {
-                    "player2": app.player2.name,
-                    "user_id": getattr(app.player2, "user_id", None),
-                },
-            ],
+            "active_rack": {
+                "turns": []
+            },
         }
         cls.save(history_data, user_data_dir)
+        # Keep in-memory app.game_data aligned with disk so get_game_results always sees player1/player2
+        if hasattr(app, "game_data") and isinstance(app.game_data, dict):
+            app.game_data = history_data
 
     @classmethod
     def auto_save_match(cls, match_id, current_games_list, user_data_dir, match_in_progress=True, current_turns=None):
@@ -137,61 +158,65 @@ class SaveData():
         #build players payload
         p1 = getattr(app, 'player1', None)
         p2 = getattr(app, 'player2', None)
-        players_payload = [
-            {
-                "player1": getattr(p1, 'name', 'Player 1'),
-                "user_id": getattr(p1, 'user_id', None),
-            },
-            {
-                "player2": getattr(p2, 'name', 'Player 2'),
-                "user_id": getattr(p2, 'user_id', None),
-            },
-        ]
+
 
         if match_id not in history_data[current_date]:
             history_data[current_date][match_id] = {
-                "match_id": match_id,
+                "timestamp": datetime.now().strftime("%I:%M:%S %p"),
+                "match_in_progress": True,
                 "game_type": getattr(app, 'game_type', '8-Ball'),
                 "games": [],
-                "players": players_payload,
+                "active_rack": {
+                    "turns": []
+                },
             }
 
         match_container = history_data[current_date][match_id]
         # Ensure every game in current_games_list carries match_id, then filter strictly to this match_id
-        scoped_games = []
-        for g in (current_games_list or []):
-            if isinstance(g, dict):
-                game_copy = dict(g)
-                game_copy.setdefault("match_id", match_id)
-                if game_copy.get("match_id") == match_id:
-                    scoped_games.append(game_copy)
-
+        scoped_games = [dict(g) for g in (current_games_list or []) if isinstance(g, dict)]
         # Update all live metrics directly from app state
         match_container["games"] = scoped_games
-        if "players" not in match_container:
-            match_container["players"] = players_payload
+
+        match_container["player1"] = {
+            "name": getattr(p1, 'name', 'Player 1'),
+            "user_id": getattr(p1, 'user_id', None),
+            "wins": getattr(app, 'p1_wins', 0),
+            "safes": getattr(app, 'p1_safe', 0),
+            "misses": getattr(p1, 'misses', 0),
+            "fouls": getattr(app, 'p1_fouls', 0),
+            "balls_made": getattr(p1, 'balls_made', 0),
+        }
+
+        match_container["player2"] = {
+            "name": getattr(p2, 'name', 'Player 2'),
+            "user_id": getattr(p2, 'user_id', None),
+            "wins": getattr(app, 'p2_wins', 0),
+            "safes": getattr(app, 'p2_safe', 0),
+            "misses": getattr(p2, 'misses', 0),
+            "fouls": getattr(app, 'p2_fouls', 0),
+            "balls_made": getattr(p2, 'balls_made', 0),
+        }
 
         match_container["match_in_progress"] = match_in_progress
-        match_container["player1_wins"] = getattr(app, 'p1_wins', 0)
-        match_container["player2_wins"] = getattr(app, 'p2_wins', 0)
-        match_container["player1_safes"] = getattr(app, 'p1_safe', 0)
-        match_container["player2_safes"] = getattr(app, 'p2_safe', 0)
         if hasattr(app, 'match_seconds'):
             match_container["match_seconds"] = app.match_seconds
-        if hasattr(app, 'turns'):
-            match_container["total_turns"] = app.turns
 
-        # Force the exact live turns list into active_rack
-        if "active_rack" not in match_container:
-            match_container["active_rack"] = {}
-
-        if current_turns is not None:
-            match_container["active_rack"]["turns"] = list(current_turns)
+        # Purge active_rack when match is no longer in progress; otherwise update turns safely
+        if not match_in_progress:
+            match_container.pop("active_rack", None)
+            saved_turns_count = 0
         else:
-            match_container["active_rack"]["turns"] = list(getattr(app, 'turn_data', []))
+            active_rack = match_container.get("active_rack")
+            if not isinstance(active_rack, dict):
+                active_rack = {}
+                match_container["active_rack"] = active_rack
+
+            turns_source = current_turns if current_turns is not None else getattr(app, 'turn_data', [])
+            active_rack["turns"] = list(turns_source)
+            saved_turns_count = len(active_rack["turns"])
 
         cls.save(history_data, user_data_dir)
-        print(f"Disk sync successful! Saved {len(match_container['active_rack']['turns'])} turns to disk.")
+        print(f"Disk sync successful! Saved {saved_turns_count} turns to disk.")
 
     @classmethod
     def get_unfinished_match(cls, user_data_dir):
@@ -207,8 +232,13 @@ class SaveData():
                 if isinstance(matches_dict, dict):
                     for match_id, match in matches_dict.items():
                         if isinstance(match, dict) and match.get("match_in_progress") is True:
-                            match["match_date"] = date_str  # Attach the date for reference if needed
-                            return match
+                            # Guard active_rack presence and avoid mutating match dict in place
+                            if not isinstance(match.get("active_rack"), dict):
+                                continue
+                            match_copy = dict(match)
+                            match_copy["match_id"] = match_id
+                            match_copy["match_date"] = date_str
+                            return match_copy
 
         return None
 

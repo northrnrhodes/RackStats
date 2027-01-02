@@ -140,9 +140,27 @@ class MatchScreen8(Screen):
             app.game_data[current_date] = {}
         if app.match_id not in app.game_data[current_date]:
             app.game_data[current_date][app.match_id] = {
-                "match_id": app.match_id,
+                "timestamp": datetime.now().strftime("%I:%M:%S %p"),
                 "match_in_progress": True,
                 "game_type": app.game_type,
+                "player1": {
+                    "name": getattr(app.player1, "name", "Player 1"),
+                    "user_id": getattr(app.player1, "user_id", None),
+                    "wins": 0,
+                    "safes": 0,
+                    "misses": 0,
+                    "fouls": 0,
+                    "balls_made": 0,
+                },
+                "player2": {
+                    "name": getattr(app.player2, "name", "Player 2"),
+                    "user_id": getattr(app.player2, "user_id", None),
+                    "wins": 0,
+                    "safes": 0,
+                    "misses": 0,
+                    "fouls": 0,
+                    "balls_made": 0,
+                },
                 "games": []
             }
 
@@ -192,11 +210,28 @@ class MatchScreen8(Screen):
         # --- Switch current_player object reference directly ---
         app.current_player = app.player2 if app.current_player == app.player1 else app.player1
 
-        # --- Save mid-rack turns and stats to 'active_rack' for crash recovery ---
-        match_container["player1_wins"] = app.p1_wins
-        match_container["player2_wins"] = app.p2_wins
-        match_container["player1_safes"] = app.p1_safe
-        match_container["player2_safes"] = app.p2_safe
+
+        # Sync current stats into nested player1/player2 dicts so RAM matches SaveData.auto_save_match
+        match_container.setdefault("player1", {})
+        match_container.setdefault("player2", {})
+        match_container["player1"].update({
+            "name": getattr(app.player1, "name", "Player 1"),
+            "user_id": getattr(app.player1, "user_id", None),
+            "wins": getattr(app, "p1_wins", 0),
+            "safes": getattr(app, "p1_safe", 0),
+            "misses": getattr(app.player1, "misses", 0),
+            "fouls": getattr(app, "p1_fouls", 0),
+            "balls_made": getattr(app.player1, "balls_made", 0),
+        })
+        match_container["player2"].update({
+            "name": getattr(app.player2, "name", "Player 2"),
+            "user_id": getattr(app.player2, "user_id", None),
+            "wins": getattr(app, "p2_wins", 0),
+            "safes": getattr(app, "p2_safe", 0),
+            "misses": getattr(app.player2, "misses", 0),
+            "fouls": getattr(app, "p2_fouls", 0),
+            "balls_made": getattr(app.player2, "balls_made", 0),
+        })
 
 
         match_container["active_rack"] = {
@@ -208,7 +243,8 @@ class MatchScreen8(Screen):
             match_id=app.match_id,
             current_games_list=games_list,
             user_data_dir=app.user_data_dir,
-            match_in_progress=True
+            match_in_progress=True,
+            current_turns=app.turn_data,
         )
         app.turn_end_event = None
 
@@ -249,9 +285,9 @@ class MatchScreen8(Screen):
                 app.p2_safe -= 1
         elif turn_event == 'foul':
             if is_p1:
-                app.p1_fouls -= 1
+                app.p1_fouls = max(0, app.p1_fouls - 1)
             else:
-                app.p2_fouls -= 1
+                app.p1_fouls = max(0, app.p1_fouls - 1)
 
         if turn_event not in ('safe', 'dry_break'):
             target_player = app.player1 if is_p1 else app.player2
@@ -272,6 +308,20 @@ class MatchScreen8(Screen):
         match_container = app.game_data.get(current_date, {}).get(app.match_id, {})
         games_list = match_container.get("games", [])
 
+        # Re-sync reverted safes/fouls/misses into nested player dicts after undo
+        if isinstance(match_container.get("player1"), dict):
+            match_container["player1"].update({
+                "safes": getattr(app, "p1_safe", 0),
+                "fouls": getattr(app, "p1_fouls", 0),
+                "misses": getattr(app.player1, "misses", 0),
+            })
+        if isinstance(match_container.get("player2"), dict):
+            match_container["player2"].update({
+                "safes": getattr(app, "p2_safe", 0),
+                "fouls": getattr(app, "p2_fouls", 0),
+                "misses": getattr(app.player2, "misses", 0),
+            })
+
         if "active_rack" in match_container:
             match_container["active_rack"]["turns"] = list(app.turn_data)
 
@@ -279,7 +329,8 @@ class MatchScreen8(Screen):
             match_id=app.match_id,
             current_games_list=games_list,
             user_data_dir=app.user_data_dir,
-            match_in_progress=True
+            match_in_progress=True,
+            current_turns=app.turn_data,
         )
 
 

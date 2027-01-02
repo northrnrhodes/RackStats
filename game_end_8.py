@@ -154,7 +154,7 @@ class GameEndPopup(Popup):
             ending_opponent.update_balls_made(p2_balls_made)
 
 
-        # 1. Create a structured entry for this match
+        #  Create a structured entry for this match
 
         #get todays date and time for timestamp
         current_date= datetime.now().strftime("%m-%d-%Y")
@@ -168,90 +168,80 @@ class GameEndPopup(Popup):
 
         if app.match_id not in app.game_data[current_date]:
             app.game_data[current_date][app.match_id] = {
-                "match_id": app.match_id,
+                "timestamp": current_time,
                 "match_in_progress": True,
                 "game_type": app.game_type,
+                "player1": {
+                    "name": app.player1.name,
+                    "user_id": getattr(app.player1, "user_id", None),
+                    "wins": 0,
+                    "safes": 0,
+                    "misses": 0,
+                    "fouls": 0,
+                    "balls_made": 0,
+                },
+                "player2": {
+                    "name": app.player2.name,
+                    "user_id": getattr(app.player2, "user_id", None),
+                    "wins": 0,
+                    "safes": 0,
+                    "misses": 0,
+                    "fouls": 0,
+                    "balls_made": 0,
+                },
                 "games": []
             }
 
         match_container = app.game_data[current_date][app.match_id]
-
-        # --- Ensure match header keys are explicitly updated here ---
-        match_container["player1_wins"] = app.p1_wins
-        match_container["player2_wins"] = app.p2_wins
-        match_container["player1_safes"] = app.p1_safe
-        match_container["player2_safes"] = app.p2_safe
-        match_container["match_in_progress"] = True
         match_container["game_type"] = app.game_type
 
-        # 1. Calculate rack time first using your turn data
+        # Sync wins/safes/misses/fouls/balls_made into nested player dicts
+        match_container["player1"].update({
+            "name": app.player1.name,
+            "user_id": getattr(app.player1, "user_id", None),
+            "wins": getattr(app, "p1_wins", 0),
+            "safes": getattr(app, "p1_safe", 0),
+            "misses": getattr(app.player1, "misses", 0),
+            "fouls": getattr(app.player1, "fouls", 0),
+            "balls_made": getattr(app.player1, "balls_made", 0),
+        })
+        match_container["player2"].update({
+            "name": app.player2.name,
+            "user_id": getattr(app.player2, "user_id", None),
+            "wins": getattr(app, "p2_wins", 0),
+            "safes": getattr(app, "p2_safe", 0),
+            "misses": getattr(app.player2, "misses", 0),
+            "fouls": getattr(app.player2, "fouls", 0),
+            "balls_made": getattr(app.player2, "balls_made", 0),
+        })
+
+        # Calculate rack time first using your turn data
         total_rack_seconds = sum(turn.get('turn_time', 0) for turn in app.turn_data)
         minutes, seconds = divmod(total_rack_seconds, 60)
         formatted_rack_time = f"{minutes:02}:{seconds:02}"
 
         game_entry = {
-                 "timestamp": current_time,
                 "game": app.match_count,
                 'rack_time': formatted_rack_time,
                 "total_innings": len(app.turn_data) // 2,
                 "match_winner": self.game_winner.name,
                 "game_end_event": self.game_end_event,
-                "player1" : {
-                    'name': app.player1.name,
-                    'user_id': app.player1.user_id,
-                    'misses': app.player1.misses,
-                    'fouls': app.player1.fouls,
-                    'balls_made': app.player1.balls_made
-                },
-                "player2" : {
-                    'name': app.player2.name,
-                    'user_id': app.player2.user_id,
-                    'misses': app.player2.misses,
-                    'fouls': app.player2.fouls,
-                    'balls_made': app.player2.balls_made
-                },
                 "turns": list(app.turn_data)
                 }
 
         # Append your finished game entry
         match_container['games'].append(game_entry)
 
-        match_container["player1_wins"] = app.p1_wins
-        match_container["player2_wins"] = app.p2_wins
-        match_container["player1_safes"] = app.p1_safe
-        match_container["player2_safes"] = app.p2_safe
-
-        #save match data to game_data dictionary on disk
-        # 5. Notify Kivy that the property has changed
-        app.game_data = app.game_data
-
-        # 6. Save using the new method signature (with user_data_dir)
-        try:
-            app.save_data.save(app.game_data, app.user_data_dir)
-
-            self.ids.error_label.text = "Match saved successfully!"
-            self.ids.error_label.color = (0, 1, 0, 1)
-
-            app.turn_data = []
-            app.rack_turn_count = 0
-
-
-            # Close after success
-            Clock.schedule_once(self.close_popup, 1.5)
-            app.start_timer()
-        except:
-            self.ids.error_label.text = "Match saved failed!"
-            self.ids.error_label.color = (1, 0, 0, 1)  # Red
-
-        #revert remaining balls back to None
-        self.selected_opp_ball = None
-        self.selected_player_ball = None
+        app.turn_data = []
+        app.rack_turn_count = 0
 
         # retrieve play again choice and trigger game end summary if user chooses 'no'
         if self.ids.yes.state == 'down':
             # User wants to play another rack, so keep match_in_progress = True and set game_active = True for the next rack
             app.game_active = True
             app.match_count += 1
+            match_container["match_in_progress"] = True
+            match_container["active_rack"] = {"turns": []}
             print(f'Now starting game {app.match_count}')
         else:
             print('Game Over!')
@@ -260,8 +250,29 @@ class GameEndPopup(Popup):
             app.match_in_progress = False
             app.game_active = False
             match_container["match_in_progress"] = False
+            match_container.pop("active_rack", None)
+
+        app.game_data = app.game_data
+
+        try:
             app.save_data.save(app.game_data, app.user_data_dir)
+
+            self.ids.error_label.text = "Match saved successfully!"
+            self.ids.error_label.color = (0, 1, 0, 1)
+
+            Clock.schedule_once(self.close_popup, 1.5)
+            app.start_timer()
+        except Exception as e:  # CHANGED: Avoid bare except:
+            print(f"Match save failed: {e}")
+            self.ids.error_label.text = "Match saved failed!"
+            self.ids.error_label.color = (1, 0, 0, 1)
+
+        self.selected_opp_ball = None
+        self.selected_player_ball = None
+
+        if self.ids.yes.state != 'down':
             self.show_popup()
+
 
 
 
